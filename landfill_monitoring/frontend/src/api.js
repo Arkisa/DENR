@@ -1,12 +1,26 @@
-// Mock mode is ON by default so the page works without the backend.
-// When the backend is ready, create frontend/.env with:  VITE_USE_MOCK=false
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+// Talks to the real Django backend by default.
+// For a browser-only demo (no backend), create frontend/.env with:  VITE_USE_MOCK=true
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const STORE_KEY = "mock_operator_profiles";
 
+// Where the Django login page lives (Registration app)
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "";
+export const LOGIN_URL = `${BACKEND_URL}/login/`;
+
+// Django puts a CSRF token in a cookie; POST requests must send it back in a header
+function csrfToken() {
+  const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
 async function request(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = { "Content-Type": "application/json" };
+  if (method !== "GET") headers["X-CSRFToken"] = csrfToken();
+
   let res;
   try {
-    res = await fetch(`/api${path}`, { headers: { "Content-Type": "application/json" }, ...options });
+    res = await fetch(`/api${path}`, { credentials: "same-origin", ...options, headers });
   } catch {
     const err = new Error("Cannot reach the server. Check that the backend is running.");
     err.code = "NETWORK";
@@ -17,6 +31,7 @@ async function request(path, options = {}) {
     const d = body.detail || {};
     const err = new Error(d.message || "Something went wrong. Please try again.");
     err.code = d.code || "ERROR";
+    if (res.status === 401 && !options.noRedirect) window.location.href = LOGIN_URL;
     throw err;
   }
   return body;
@@ -55,4 +70,21 @@ export async function createOperatorProfile(payload) {
     return { operator_id: record.operator_id, date_of_registration: record.created_at.slice(0, 10) };
   }
   return request("/operator-profile", { method: "POST", body: JSON.stringify(payload) });
+}
+
+// Returns { email } when logged in, or null when not (does not redirect)
+export async function getCurrentUser() {
+  if (USE_MOCK) return { email: "demo@example.com" };
+  try {
+    return await request("/auth/me", { noRedirect: true });
+  } catch (err) {
+    if (err.code === "AUTH_REQUIRED") return null;
+    throw err;
+  }
+}
+
+export async function logout() {
+  if (USE_MOCK) { window.location.reload(); return; }
+  try { await request("/auth/logout", { method: "POST", noRedirect: true }); } catch { /* ignore */ }
+  window.location.href = LOGIN_URL;
 }

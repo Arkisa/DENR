@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'accounts',
+    'operators',
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -155,3 +156,5 @@ else:
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL", "DENR-EMB Monitoring <no-reply@denr-emb.local>"
 )
+
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "")

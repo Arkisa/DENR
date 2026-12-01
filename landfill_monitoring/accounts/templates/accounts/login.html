@@ -1,0 +1,53 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="card card-narrow" aria-labelledby="login-title" style="margin: 0 auto;">
+  <h2 id="login-title">Log in</h2>
+  <p class="muted">Use the email and password you signed up with.</p>
+
+  {% if request.user.is_authenticated and not error %}
+  <div class="alert alert-info" role="status">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+    <div>
+      <p>You're currently logged in as <strong>{{ request.user.email }}</strong>. Logging in below switches to that account.</p>
+      <a class="alert-link" href="{{ destination }}">Continue to the form</a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="alert alert-info" role="alert">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+    <div>
+      <p>{{ error }}</p>
+      {% if unverified %}<a class="alert-link" href="{% url 'registered' %}">Resend verification email</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="field">
+      <label for="id_email">Email address</label>
+      <div class="input">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        <input type="email" name="email" id="id_email" value="{{ request.POST.email }}" autocomplete="email" required autofocus>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="id_password">Password</label>
+      <div class="input">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+    </div>
+
+    <button class="btn" type="submit" style="margin-top: 22px; width: 100%;">Log in</button>
+  </form>
+
+  <p class="muted" style="margin-top: 16px;">No account yet? <a href="{% url 'register' %}">Sign up</a></p>
+</section>
+{% endblock %}

@@ -6,5 +6,5 @@ urlpatterns = [
     path("registered/", views.registered, name="registered"),
     path("verify/<str:token>/", views.verify, name="verify"),
     path("resend/", views.resend, name="resend"),
-    path("login/", views.login_placeholder, name="login"),
+    path("login/", views.login_view, name="login"),
 ]

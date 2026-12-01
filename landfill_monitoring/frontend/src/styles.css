@@ -148,3 +148,13 @@ input.readonly:focus { box-shadow: none; border-color: #d5dde8; }
   .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.topbar-user { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.topbar-email { font-size: 13px; opacity: 0.9; }
+.logout-btn {
+  background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.logout-btn:hover { background: rgba(255, 255, 255, 0.15); }
+.auth-message { padding: 40px; text-align: center; color: #b42318; font-weight: 600; }
+@media (max-width: 520px) { .topbar-email { display: none; } }

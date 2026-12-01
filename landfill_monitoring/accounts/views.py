@@ -1,6 +1,8 @@
 import logging
 from datetime import timedelta
 
+from django.conf import settings
+from django.contrib.auth import authenticate, login
 from django.db import IntegrityError
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -110,5 +112,31 @@ def resend(request):
     return redirect("registered")
 
 
-def login_placeholder(request):
-    return render(request, "accounts/login.html")
+def login_view(request):
+    # After a successful login, go to the operator form (React app)
+    destination = f"{settings.FRONTEND_URL.rstrip('/')}/slf-profile"
+
+    error = None
+    unverified = False
+
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip().lower()
+        password = request.POST.get("password", "")
+        user = authenticate(request, username=email, password=password)
+
+        if user is None:
+            error = "Incorrect email or password."
+        elif not user.is_verified:
+            # remember who this is so the "resend" button on the next page works
+            request.session["registered_email"] = user.email
+            unverified = True
+            error = "Please verify your email first. Check your inbox for the link."
+        else:
+            login(request, user)
+            return redirect(destination)
+
+    return render(
+        request,
+        "accounts/login.html",
+        {"error": error, "unverified": unverified, "destination": destination},
+    )
