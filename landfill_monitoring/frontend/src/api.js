@@ -88,3 +88,36 @@ export async function logout() {
   try { await request("/auth/logout", { method: "POST", noRedirect: true }); } catch { /* ignore */ }
   window.location.href = LOGIN_URL;
 }
+
+// ---------- hauler profiles ----------
+const HAULER_STORE_KEY = "mock_hauler_profiles";
+const readHaulers = () => {
+  try { return JSON.parse(localStorage.getItem(HAULER_STORE_KEY)) || []; } catch { return []; }
+};
+const mockNextHaulerId = () => Math.max(2, ...readHaulers().map((p) => p.operator_id)) + 1;
+
+export async function getNextHaulerId() {
+  if (USE_MOCK) return mockNextHaulerId();
+  try {
+    const r = await request("/hauler-profile/next-id");
+    return r.operator_id;
+  } catch {
+    return null; // the form then shows "Assigned on save"
+  }
+}
+
+export async function createHaulerProfile(payload) {
+  if (USE_MOCK) {
+    await wait(700);
+    const list = readHaulers();
+    if (list.some((p) => p.email_add === payload.email_add)) {
+      const err = new Error("This email is already registered to another hauler.");
+      err.code = "EMAIL_EXISTS";
+      throw err;
+    }
+    const record = { ...payload, operator_id: mockNextHaulerId() };
+    try { localStorage.setItem(HAULER_STORE_KEY, JSON.stringify([...list, record])); } catch { /* ignore */ }
+    return { operator_id: record.operator_id, date_of_registration: new Date().toISOString().slice(0, 10) };
+  }
+  return request("/hauler-profile", { method: "POST", body: JSON.stringify(payload) });
+}

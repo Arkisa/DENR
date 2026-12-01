@@ -31,3 +31,32 @@ class SlfProfile(models.Model):
 
     def __str__(self):
         return f"{self.operator_id} - {self.name_of_operator}"
+
+
+class HaulerProfile(models.Model):
+    """Waste haulers (transport companies, LGUs, private collectors). Table: hauler_profiles."""
+
+    operator_id = models.CharField(max_length=30, primary_key=True)  # e.g. HLR-2026-003
+    name_of_operator = models.CharField(max_length=255)
+    date_established = models.DateField()
+    address = models.TextField()  # company office or yard address, free text
+    email_address = models.CharField(max_length=255)
+    contact_number = models.CharField(max_length=30)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    ceo_owner_president = models.CharField(max_length=255)
+    pco_authorized_person = models.CharField(max_length=255)
+    date_of_registration = models.DateField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="hauler_profiles",
+    )
+
+    class Meta:
+        db_table = "hauler_profiles"
+
+    def __str__(self):
+        return f"{self.operator_id} - {self.name_of_operator}"

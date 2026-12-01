@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import SlfProfileRegistration from "./pages/SlfProfileRegistration.jsx";
 import ComingSoon from "./pages/ComingSoon.jsx";
+import HaulerProfileRegistration from "./pages/HaulerProfileRegistration.jsx";
 
 export default function App() {
   return (
@@ -11,7 +12,7 @@ export default function App() {
         <Route path="/slf-profile" element={<SlfProfileRegistration />} />
         <Route path="/dashboard" element={<ComingSoon title="Dashboard Overview" />} />
         <Route path="/report-submission" element={<ComingSoon title="Report Submission" />} />
-        <Route path="/hauler-profile" element={<ComingSoon title="Hauler Profile Registration" />} />
+        <Route path="/hauler-profile" element={<HaulerProfileRegistration />} />
         <Route path="/hauler-vehicle" element={<ComingSoon title="Hauler Vehicle Registration" />} />
         <Route path="/databases" element={<ComingSoon title="Databases & Master Logs" />} />
         <Route path="*" element={<Navigate to="/slf-profile" replace />} />
