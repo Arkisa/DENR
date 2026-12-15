@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import HaulerProfile, SlfProfile
+from .models import HaulerProfile, HaulerVehicle, SlfProfile
 
 
 @admin.register(SlfProfile)

@@ -121,3 +121,21 @@ export async function createHaulerProfile(payload) {
   }
   return request("/hauler-profile", { method: "POST", body: JSON.stringify(payload) });
 }
+// ---------- hauler vehicles ----------
+export async function getNextVehicleId() {
+  try {
+    const r = await request("/hauler-vehicle/next-id");
+    return r.vehicle_id;
+  } catch {
+    return null; // the form then shows "Assigned on save"
+  }
+}
+
+export async function getMyHaulers() {
+  const r = await request("/hauler-vehicle/haulers");
+  return r.haulers; // [{ operator_id, name_of_operator }]
+}
+
+export async function createHaulerVehicle(payload) {
+  return request("/hauler-vehicle", { method: "POST", body: JSON.stringify(payload) });
+}

@@ -60,3 +60,31 @@ class HaulerProfile(models.Model):
 
     def __str__(self):
         return f"{self.operator_id} - {self.name_of_operator}"
+
+
+class HaulerVehicle(models.Model):
+    """Vehicles owned by a hauler. Table: hauler_vehicles."""
+
+    vehicle_id = models.CharField(max_length=30, primary_key=True)  # e.g. VEH-2026-001
+    hauler = models.ForeignKey(
+        HaulerProfile,
+        on_delete=models.PROTECT,
+        related_name="vehicles",
+    )
+    plate_number = models.CharField(max_length=20, unique=True)
+    vehicle_type = models.CharField(max_length=100)
+    capacity_mt = models.DecimalField(max_digits=10, decimal_places=2)
+    date_of_registration = models.DateField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="hauler_vehicles",
+    )
+
+    class Meta:
+        db_table = "hauler_vehicles"
+
+    def __str__(self):
+        return f"{self.vehicle_id} - {self.plate_number}"
