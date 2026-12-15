@@ -1,25 +1,32 @@
 // Validation for the Hauler Vehicle form. Same rules as the backend (operators/vehicle_views.py).
-export const LIMITS = { plate_number: 20, vehicle_type: 100 };
+export const LIMITS = { plate_number: 9, vehicle_type: 100 };
 
+// Edit this list to match your vehicle types
 export const VEHICLE_TYPES = [
   "Compactor Truck",
   "Dump Truck",
+  "Mini Dump Truck",
   "Open Truck",
   "Closed Van",
-  "Flatbed Truck",
   "Others",
 ];
 
-const PLATE_RE = /^[A-Z0-9][A-Z0-9 -]{2,19}$/;
-const cleanPlate = (v) => v.trim().toUpperCase().replace(/\s+/g, " ");
+const PLATE_RE = /^([A-Za-z]{2,3})[\s-]?(\d{3,4})$/; // ABC 1234, ABC-123, AB1234
+const CAPACITY_MAX = 1000;
+
+// "abc1234" -> "ABC 1234"
+export function normalizePlate(v) {
+  const m = v.trim().match(PLATE_RE);
+  return m ? `${m[1].toUpperCase()} ${m[2]}` : v.trim().toUpperCase();
+}
 
 export const validators = {
   hauler_id: (v) => (v ? "" : "Select a hauler."),
 
   plate_number: (v) => {
-    const t = cleanPlate(v);
+    const t = v.trim();
     if (!t) return "Plate number is required.";
-    if (!PLATE_RE.test(t)) return "Enter a valid plate number, e.g. ABC 1234.";
+    if (!PLATE_RE.test(t)) return "Use a valid plate number, for example ABC 1234.";
     return "";
   },
 
@@ -30,7 +37,7 @@ export const validators = {
     if (!t) return "Capacity is required.";
     const n = Number(t);
     if (!Number.isFinite(n) || n <= 0) return "Enter a capacity greater than 0, e.g. 8.5.";
-    if (n > 1000) return "Capacity must be 1000 MT or less.";
+    if (n > CAPACITY_MAX) return `Capacity must be ${CAPACITY_MAX} MT or less.`;
     return "";
   },
 };
@@ -47,7 +54,7 @@ export function validateAll(values) {
 export function buildPayload(values) {
   return {
     hauler_id: values.hauler_id,
-    plate_number: cleanPlate(values.plate_number),
+    plate_number: normalizePlate(values.plate_number),
     vehicle_type: values.vehicle_type,
     capacity_mt: String(values.capacity_mt).trim(),
   };

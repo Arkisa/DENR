@@ -10,3 +10,5 @@ export const CheckIcon = () => (<svg {...base} strokeWidth={2.4}><path d="m5 12 
 export const AlertIcon = () => (<svg {...base}><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>);
 export const CloseIcon = () => (<svg {...base} width="18" height="18"><path d="M6 6l12 12M18 6 6 18" /></svg>);
 export const UserPlusIcon = () => (<svg {...base} width="18" height="18"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></svg>);
+export const TruckPlusIcon = () => (<svg {...base}><path d="M3 6h10v10H3zM13 9h4l3 3v4h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /><path d="M8 11h2M9 10v2" /></svg>);
+export const HistoryIcon = () => (<svg {...base}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>);

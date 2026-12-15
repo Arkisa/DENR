@@ -9,7 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import HaulerProfile, HaulerVehicle
 from .views import api_login_required, error_response, today_ph
 
-PLATE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 -]{2,19}$")
+PLATE_RE = re.compile(r"^([A-Z]{2,3})[ -]?(\d{3,4})$")
 MAX_CAPACITY_MT = Decimal("1000")
 
 
@@ -41,10 +41,13 @@ def validate(data, user):
 
     plate = data.get("plate_number")
     plate = re.sub(r"\s+", " ", plate.strip().upper()) if isinstance(plate, str) else ""
+    m = PLATE_RE.match(plate)
     if not plate:
         errors["plate_number"] = "Plate number is required."
-    elif not PLATE_RE.match(plate):
-        errors["plate_number"] = "Enter a valid plate number, e.g. ABC 1234."
+    elif not m:
+        errors["plate_number"] = "Use a valid plate number, for example ABC 1234."
+    else:
+        plate = f"{m.group(1)} {m.group(2)}"  # "abc1234" -> "ABC 1234"
 
     vtype = data.get("vehicle_type")
     vtype = vtype.strip() if isinstance(vtype, str) else ""
@@ -136,3 +139,20 @@ def create_vehicle(request):
         )
 
     return error_response(503, "Could not assign a Vehicle ID. Please try again.")
+
+@require_GET
+@api_login_required
+def list_vehicles(request):
+    qs = HaulerVehicle.objects.filter(created_by=request.user).select_related("hauler")
+    rows = [
+        {
+            "vehicle_code": v.vehicle_id,
+            "plate_number": v.plate_number,
+            "vehicle_type": v.vehicle_type,
+            "capacity_mt": str(v.capacity_mt),
+            "hauler_name": v.hauler.name_of_operator,
+            "date_of_registration": v.date_of_registration.isoformat(),
+        }
+        for v in qs.order_by("-vehicle_id")[:10]
+    ]
+    return JsonResponse({"vehicles": rows, "total": qs.count()})

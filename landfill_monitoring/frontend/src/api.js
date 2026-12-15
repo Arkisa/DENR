@@ -139,3 +139,7 @@ export async function getMyHaulers() {
 export async function createHaulerVehicle(payload) {
   return request("/hauler-vehicle", { method: "POST", body: JSON.stringify(payload) });
 }
+
+export async function listVehicles() {
+  return request("/hauler-vehicle/list"); // { vehicles: [...], total }
+}

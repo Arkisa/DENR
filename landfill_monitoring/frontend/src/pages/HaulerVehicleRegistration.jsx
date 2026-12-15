@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { createHaulerVehicle, getMyHaulers, getNextVehicleId } from "../api.js";
+import { createHaulerVehicle, getMyHaulers, getNextVehicleId, listVehicles } from "../api.js";
 import Field from "../components/Field.jsx";
-import { AlertIcon, CheckIcon, CloseIcon, TruckIcon } from "../components/Icons.jsx";
+import { AlertIcon, CheckIcon, CloseIcon, HistoryIcon, TruckPlusIcon } from "../components/Icons.jsx";
 import { todayISO } from "../utils/validation.js";
 import {
   LIMITS, VEHICLE_TYPES, buildPayload, formatVehicleCode, validateAll, validators,
@@ -20,10 +20,27 @@ export default function HaulerVehicleRegistration() {
   const [banner, setBanner] = useState(null); // { type: "success" | "error", message }
   const [nextId, setNextId] = useState(null);
   const [haulers, setHaulers] = useState(null); // null = still loading
+  const [vehicles, setVehicles] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [listLoaded, setListLoaded] = useState(false);
+
+  async function refreshList() {
+    try {
+      const r = await listVehicles();
+      setVehicles(r.vehicles || []);
+      setTotal(r.total || 0);
+    } catch {
+      setVehicles([]);
+      setTotal(0);
+    } finally {
+      setListLoaded(true);
+    }
+  }
 
   useEffect(() => {
     getNextVehicleId().then(setNextId);
     getMyHaulers().then(setHaulers).catch(() => setHaulers([]));
+    refreshList();
   }, []);
 
   const vehicleCode = nextId ? formatVehicleCode(nextId, year) : "Assigned on save";
@@ -54,12 +71,14 @@ export default function HaulerVehicleRegistration() {
 
     setSubmitting(true);
     try {
-      const res = await createHaulerVehicle(buildPayload(values));
+      const payload = buildPayload(values);
+      const res = await createHaulerVehicle(payload);
       const code = formatVehicleCode(res.vehicle_id, year);
-      setBanner({ type: "success", message: `Vehicle ${code} was registered successfully.` });
+      setBanner({ type: "success", message: `Vehicle ${payload.plate_number} (${code}) was registered successfully.` });
       setValues(EMPTY);
       setErrors({});
       setNextId(await getNextVehicleId());
+      await refreshList();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       if (err.code === "PLATE_EXISTS") {
@@ -90,7 +109,7 @@ export default function HaulerVehicleRegistration() {
     <>
       <div className="page-head">
         <h1>Hauler Vehicle Registration</h1>
-        <p>Register collection and transport vehicles under an accredited hauler</p>
+        <p>Register collection vehicles and link them to accredited haulers</p>
       </div>
 
       {banner && (
@@ -100,13 +119,6 @@ export default function HaulerVehicleRegistration() {
           <button type="button" className="banner-close" onClick={() => setBanner(null)} aria-label="Dismiss message">
             <CloseIcon />
           </button>
-        </div>
-      )}
-
-      {noHaulers && (
-        <div className="banner banner-error" role="alert">
-          <AlertIcon />
-          <p>You have no registered haulers yet. Register one on the Hauler Profile page first.</p>
         </div>
       )}
 
@@ -125,39 +137,85 @@ export default function HaulerVehicleRegistration() {
         <div className="grid">
           <Field id="hauler_id" label="Hauler" required full error={errors.hauler_id}>
             <select {...bind("hauler_id")} disabled={!haulers || noHaulers}>
-              <option value="">{haulers === null ? "Loading haulers..." : "Select a hauler"}</option>
+              <option value="">{haulers === null ? "Loading haulers..." : "Select accredited hauler"}</option>
               {(haulers || []).map((h) => (
                 <option key={h.operator_id} value={h.operator_id}>
                   {h.operator_id} - {h.name_of_operator}
                 </option>
               ))}
             </select>
+            {noHaulers && (
+              <p className="field-hint">No accredited haulers yet. Register a hauler profile first.</p>
+            )}
           </Field>
 
           <Field id="plate_number" label="Plate Number" required error={errors.plate_number}>
-            <input {...bind("plate_number")} className="mono" type="text" maxLength={LIMITS.plate_number}
-              placeholder="e.g. ABC 1234" autoCapitalize="characters" />
+            <input {...bind("plate_number")} className="mono upper" type="text" maxLength={LIMITS.plate_number}
+              placeholder="e.g. ABC 1234" autoComplete="off" />
           </Field>
 
           <Field id="vehicle_type" label="Vehicle Type" required error={errors.vehicle_type}>
             <select {...bind("vehicle_type")}>
-              <option value="">Select a type</option>
+              <option value="">Select vehicle type</option>
               {VEHICLE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </Field>
 
           <Field id="capacity_mt" label="Capacity (MT)" required error={errors.capacity_mt}>
-            <input {...bind("capacity_mt")} type="number" step="0.01" min="0" inputMode="decimal"
-              placeholder="e.g. 8.5" />
+            <input {...bind("capacity_mt")} className="mono" type="text" inputMode="decimal" maxLength={7}
+              placeholder="e.g. 8.5" autoComplete="off" />
           </Field>
         </div>
 
         <div className="actions" style={{ justifyContent: "flex-end" }}>
           <button type="submit" className="btn btn-primary" disabled={submitting || noHaulers}>
-            {submitting ? <><span className="spinner" /> Saving</> : <><TruckIcon /> Register Vehicle</>}
+            {submitting ? <><span className="spinner" /> Saving</> : <><TruckPlusIcon /> Register Vehicle</>}
           </button>
         </div>
       </form>
+
+      <section className="card table-card" aria-labelledby="vehicles-title">
+        <div className="table-head">
+          <HistoryIcon />
+          <h2 id="vehicles-title">Registered Vehicles</h2>
+          <span className="count">{total}</span>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle ID</th>
+                <th>Plate Number</th>
+                <th>Vehicle Type</th>
+                <th>Capacity</th>
+                <th>Hauler</th>
+                <th>Registered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {vehicles.map((v) => (
+                <tr key={v.vehicle_code}>
+                  <td className="code">{v.vehicle_code}</td>
+                  <td className="plate">{v.plate_number}</td>
+                  <td>{v.vehicle_type}</td>
+                  <td>{Number(v.capacity_mt).toFixed(2)} MT</td>
+                  <td>{v.hauler_name}</td>
+                  <td className="muted-cell">{v.date_of_registration}</td>
+                </tr>
+              ))}
+              {listLoaded && vehicles.length === 0 && (
+                <tr><td colSpan={6} className="empty-cell">No vehicles registered yet. Use the form above to register one.</td></tr>
+              )}
+              {!listLoaded && (
+                <tr><td colSpan={6} className="empty-cell">Loading vehicles...</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {total > vehicles.length && (
+          <p className="table-foot">Showing the latest {vehicles.length} of {total} vehicles.</p>
+        )}
+      </section>
     </>
   );
 }
